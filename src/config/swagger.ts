@@ -44,6 +44,8 @@ Authorization: Bearer <access_token>
     { name: 'Leave', description: 'Nghỉ phép' },
     { name: 'Payroll', description: 'Lương & thu nhập' },
     { name: 'Notification', description: 'Thông báo' },
+    { name: 'Department', description: 'Phòng ban' },
+    { name: 'Position', description: 'Chức vụ' },
   ],
   components: {
     securitySchemes: {
@@ -333,6 +335,122 @@ Authorization: Bearer <access_token>
           type: { type: 'string', enum: ['SYSTEM', 'ANNOUNCEMENT'] },
           title: { type: 'string', example: 'Thông báo nghỉ lễ 30/4' },
           body: { type: 'string', example: 'Công ty nghỉ lễ từ 27/4 đến 01/5. Chúc mọi người kỳ nghỉ vui vẻ!' },
+        },
+      },
+
+      // ── Department ───────────────────────────────────
+      Department: {
+        type: 'object',
+        properties: {
+          id: { type: 'string', example: 'clx1abc123' },
+          name: { type: 'string', example: 'Engineering' },
+          code: { type: 'string', example: 'ENG' },
+          description: { type: 'string', nullable: true },
+          managerId: { type: 'string', nullable: true },
+          manager: {
+            nullable: true,
+            type: 'object',
+            properties: {
+              id: { type: 'string' },
+              firstName: { type: 'string' },
+              lastName: { type: 'string' },
+              avatarUrl: { type: 'string', nullable: true },
+            },
+          },
+          employeeCount: { type: 'integer', example: 12, description: 'Có khi includeStats=true' },
+          createdAt: { type: 'string', format: 'date-time' },
+          updatedAt: { type: 'string', format: 'date-time' },
+        },
+      },
+      DepartmentDetail: {
+        allOf: [
+          { $ref: '#/components/schemas/Department' },
+          {
+            type: 'object',
+            properties: {
+              employees: {
+                type: 'array',
+                items: {
+                  type: 'object',
+                  properties: {
+                    id: { type: 'string' },
+                    firstName: { type: 'string' },
+                    lastName: { type: 'string' },
+                    employeeCode: { type: 'string' },
+                    avatarUrl: { type: 'string', nullable: true },
+                    position: {
+                      type: 'object',
+                      nullable: true,
+                      properties: { id: { type: 'string' }, name: { type: 'string' } },
+                    },
+                  },
+                },
+              },
+            },
+          },
+        ],
+      },
+      CreateDepartmentRequest: {
+        type: 'object',
+        required: ['name', 'code'],
+        properties: {
+          name: { type: 'string', example: 'Marketing' },
+          code: { type: 'string', example: 'MKT', description: 'Tự động chuyển UPPERCASE' },
+          description: { type: 'string', example: 'Marketing & Brand team' },
+          managerId: { type: 'string', description: 'ID nhân viên làm trưởng phòng' },
+        },
+      },
+
+      // ── Position ─────────────────────────────────────
+      Position: {
+        type: 'object',
+        properties: {
+          id: { type: 'string', example: 'clx1xyz789' },
+          name: { type: 'string', example: 'Senior Developer' },
+          code: { type: 'string', example: 'SEN-DEV' },
+          description: { type: 'string', nullable: true },
+          baseSalary: { type: 'number', example: 25000000, description: 'Lương cơ bản (VNĐ)' },
+          employeeCount: { type: 'integer', example: 8, description: 'Có khi includeStats=true' },
+          createdAt: { type: 'string', format: 'date-time' },
+          updatedAt: { type: 'string', format: 'date-time' },
+        },
+      },
+      PositionDetail: {
+        allOf: [
+          { $ref: '#/components/schemas/Position' },
+          {
+            type: 'object',
+            properties: {
+              employees: {
+                type: 'array',
+                items: {
+                  type: 'object',
+                  properties: {
+                    id: { type: 'string' },
+                    firstName: { type: 'string' },
+                    lastName: { type: 'string' },
+                    employeeCode: { type: 'string' },
+                    avatarUrl: { type: 'string', nullable: true },
+                    department: {
+                      type: 'object',
+                      nullable: true,
+                      properties: { id: { type: 'string' }, name: { type: 'string' } },
+                    },
+                  },
+                },
+              },
+            },
+          },
+        ],
+      },
+      CreatePositionRequest: {
+        type: 'object',
+        required: ['name', 'code'],
+        properties: {
+          name: { type: 'string', example: 'Junior Developer' },
+          code: { type: 'string', example: 'JUN-DEV', description: 'Tự động chuyển UPPERCASE' },
+          description: { type: 'string' },
+          baseSalary: { type: 'number', example: 12000000, description: 'Lương cơ bản (VNĐ)' },
         },
       },
     },
@@ -978,6 +1096,268 @@ Tự động tính cho tất cả nhân viên ACTIVE:
             },
           },
           403: { $ref: '#/components/responses/Forbidden' },
+        },
+      },
+    },
+
+    // ═══════════════════════════════════════════════
+    // DEPARTMENT
+    // ═══════════════════════════════════════════════
+    '/departments': {
+      get: {
+        tags: ['Department'],
+        summary: 'Danh sách phòng ban',
+        description: 'Tất cả nhân viên đã đăng nhập đều có thể xem danh sách phòng ban.',
+        parameters: [
+          {
+            in: 'query', name: 'search', schema: { type: 'string' },
+            description: 'Tìm theo tên hoặc mã phòng ban',
+          },
+          {
+            in: 'query', name: 'includeStats', schema: { type: 'boolean', default: false },
+            description: 'Trả về số lượng nhân viên đang active trong mỗi phòng ban',
+          },
+        ],
+        responses: {
+          200: {
+            description: 'Danh sách phòng ban',
+            content: {
+              'application/json': {
+                schema: {
+                  type: 'object',
+                  properties: {
+                    success: { type: 'boolean', example: true },
+                    message: { type: 'string', example: 'Departments fetched' },
+                    data: { type: 'array', items: { $ref: '#/components/schemas/Department' } },
+                  },
+                },
+                examples: {
+                  withoutStats: {
+                    summary: 'Không kèm thống kê',
+                    value: {
+                      success: true,
+                      message: 'Departments fetched',
+                      data: [
+                        { id: 'clx1', name: 'Engineering', code: 'ENG', managerId: null, manager: null, createdAt: '2024-01-01T00:00:00Z' },
+                        { id: 'clx2', name: 'Human Resources', code: 'HR', managerId: 'clx99', manager: { id: 'clx99', firstName: 'Lan', lastName: 'Nguyen', avatarUrl: null }, createdAt: '2024-01-01T00:00:00Z' },
+                      ],
+                    },
+                  },
+                  withStats: {
+                    summary: 'Kèm số nhân viên (includeStats=true)',
+                    value: {
+                      success: true,
+                      message: 'Departments fetched',
+                      data: [
+                        { id: 'clx1', name: 'Engineering', code: 'ENG', employeeCount: 15, manager: null },
+                        { id: 'clx2', name: 'Human Resources', code: 'HR', employeeCount: 4, manager: { id: 'clx99', firstName: 'Lan', lastName: 'Nguyen', avatarUrl: null } },
+                      ],
+                    },
+                  },
+                },
+              },
+            },
+          },
+          401: { $ref: '#/components/responses/Unauthorized' },
+        },
+      },
+      post: {
+        tags: ['Department'],
+        summary: 'Tạo phòng ban mới (HR+)',
+        requestBody: {
+          required: true,
+          content: { 'application/json': { schema: { $ref: '#/components/schemas/CreateDepartmentRequest' } } },
+        },
+        responses: {
+          201: {
+            description: 'Tạo thành công',
+            content: { 'application/json': { schema: { $ref: '#/components/schemas/Department' } } },
+          },
+          409: { description: 'Tên hoặc mã phòng ban đã tồn tại' },
+          422: { $ref: '#/components/responses/ValidationError' },
+          403: { $ref: '#/components/responses/Forbidden' },
+        },
+      },
+    },
+    '/departments/{id}': {
+      get: {
+        tags: ['Department'],
+        summary: 'Chi tiết phòng ban (kèm danh sách nhân viên)',
+        parameters: [{ in: 'path', name: 'id', required: true, schema: { type: 'string' } }],
+        responses: {
+          200: {
+            description: 'Chi tiết phòng ban và danh sách nhân viên đang active',
+            content: { 'application/json': { schema: { $ref: '#/components/schemas/DepartmentDetail' } } },
+          },
+          404: { $ref: '#/components/responses/NotFound' },
+        },
+      },
+      patch: {
+        tags: ['Department'],
+        summary: 'Cập nhật phòng ban (HR+)',
+        parameters: [{ in: 'path', name: 'id', required: true, schema: { type: 'string' } }],
+        requestBody: {
+          content: {
+            'application/json': {
+              schema: {
+                type: 'object',
+                properties: {
+                  name: { type: 'string', example: 'Product Engineering' },
+                  code: { type: 'string', example: 'PROD-ENG' },
+                  description: { type: 'string' },
+                  managerId: { type: 'string', description: 'ID nhân viên làm trưởng phòng. null để bỏ trống.' },
+                },
+              },
+            },
+          },
+        },
+        responses: {
+          200: { description: 'Cập nhật thành công', content: { 'application/json': { schema: { $ref: '#/components/schemas/Department' } } } },
+          403: { $ref: '#/components/responses/Forbidden' },
+          404: { $ref: '#/components/responses/NotFound' },
+          409: { description: 'Tên hoặc mã đã được dùng bởi phòng ban khác' },
+        },
+      },
+      delete: {
+        tags: ['Department'],
+        summary: 'Xoá phòng ban (HR+)',
+        description: '⚠️ Chỉ xoá được khi phòng ban không còn nhân viên active. Hãy reassign nhân viên trước.',
+        parameters: [{ in: 'path', name: 'id', required: true, schema: { type: 'string' } }],
+        responses: {
+          200: { description: 'Xoá thành công' },
+          403: { $ref: '#/components/responses/Forbidden' },
+          404: { $ref: '#/components/responses/NotFound' },
+          409: { description: 'Phòng ban vẫn còn nhân viên active' },
+        },
+      },
+    },
+
+    // ═══════════════════════════════════════════════
+    // POSITION
+    // ═══════════════════════════════════════════════
+    '/positions': {
+      get: {
+        tags: ['Position'],
+        summary: 'Danh sách chức vụ',
+        description: 'Tất cả nhân viên đã đăng nhập đều có thể xem.',
+        parameters: [
+          {
+            in: 'query', name: 'search', schema: { type: 'string' },
+            description: 'Tìm theo tên hoặc mã chức vụ',
+          },
+          {
+            in: 'query', name: 'includeStats', schema: { type: 'boolean', default: false },
+            description: 'Trả về số lượng nhân viên đang active ở mỗi chức vụ',
+          },
+        ],
+        responses: {
+          200: {
+            description: 'Danh sách chức vụ',
+            content: {
+              'application/json': {
+                schema: {
+                  type: 'object',
+                  properties: {
+                    success: { type: 'boolean' },
+                    data: { type: 'array', items: { $ref: '#/components/schemas/Position' } },
+                  },
+                },
+                examples: {
+                  basic: {
+                    summary: 'Danh sách cơ bản',
+                    value: {
+                      success: true,
+                      data: [
+                        { id: 'p1', name: 'Junior Developer', code: 'JUN-DEV', baseSalary: 12000000 },
+                        { id: 'p2', name: 'Senior Developer', code: 'SEN-DEV', baseSalary: 25000000 },
+                        { id: 'p3', name: 'HR Manager', code: 'HR-MGR', baseSalary: 20000000 },
+                      ],
+                    },
+                  },
+                  withStats: {
+                    summary: 'Kèm số nhân viên (includeStats=true)',
+                    value: {
+                      success: true,
+                      data: [
+                        { id: 'p1', name: 'Junior Developer', code: 'JUN-DEV', baseSalary: 12000000, employeeCount: 8 },
+                        { id: 'p2', name: 'Senior Developer', code: 'SEN-DEV', baseSalary: 25000000, employeeCount: 5 },
+                      ],
+                    },
+                  },
+                },
+              },
+            },
+          },
+          401: { $ref: '#/components/responses/Unauthorized' },
+        },
+      },
+      post: {
+        tags: ['Position'],
+        summary: 'Tạo chức vụ mới (HR+)',
+        requestBody: {
+          required: true,
+          content: { 'application/json': { schema: { $ref: '#/components/schemas/CreatePositionRequest' } } },
+        },
+        responses: {
+          201: {
+            description: 'Tạo thành công',
+            content: { 'application/json': { schema: { $ref: '#/components/schemas/Position' } } },
+          },
+          409: { description: 'Tên hoặc mã chức vụ đã tồn tại' },
+          422: { $ref: '#/components/responses/ValidationError' },
+          403: { $ref: '#/components/responses/Forbidden' },
+        },
+      },
+    },
+    '/positions/{id}': {
+      get: {
+        tags: ['Position'],
+        summary: 'Chi tiết chức vụ (kèm danh sách nhân viên)',
+        parameters: [{ in: 'path', name: 'id', required: true, schema: { type: 'string' } }],
+        responses: {
+          200: {
+            description: 'Chi tiết chức vụ và danh sách nhân viên đang giữ chức vụ này',
+            content: { 'application/json': { schema: { $ref: '#/components/schemas/PositionDetail' } } },
+          },
+          404: { $ref: '#/components/responses/NotFound' },
+        },
+      },
+      patch: {
+        tags: ['Position'],
+        summary: 'Cập nhật chức vụ (HR+)',
+        parameters: [{ in: 'path', name: 'id', required: true, schema: { type: 'string' } }],
+        requestBody: {
+          content: {
+            'application/json': {
+              schema: {
+                type: 'object',
+                properties: {
+                  name: { type: 'string' },
+                  code: { type: 'string' },
+                  description: { type: 'string' },
+                  baseSalary: { type: 'number', description: 'Cập nhật lương cơ bản (VNĐ)' },
+                },
+              },
+            },
+          },
+        },
+        responses: {
+          200: { description: 'Cập nhật thành công', content: { 'application/json': { schema: { $ref: '#/components/schemas/Position' } } } },
+          403: { $ref: '#/components/responses/Forbidden' },
+          404: { $ref: '#/components/responses/NotFound' },
+          409: { description: 'Tên hoặc mã đã được dùng bởi chức vụ khác' },
+        },
+      },
+      delete: {
+        tags: ['Position'],
+        summary: 'Xoá chức vụ (HR+)',
+        description: '⚠️ Chỉ xoá được khi không còn nhân viên active giữ chức vụ này.',
+        parameters: [{ in: 'path', name: 'id', required: true, schema: { type: 'string' } }],
+        responses: {
+          200: { description: 'Xoá thành công' },
+          403: { $ref: '#/components/responses/Forbidden' },
+          404: { $ref: '#/components/responses/NotFound' },
+          409: { description: 'Chức vụ vẫn còn nhân viên active' },
         },
       },
     },

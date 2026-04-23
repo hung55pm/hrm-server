@@ -3,7 +3,7 @@ import { prisma } from '../../shared/prisma/client';
 import { paginate } from '../../shared/utils/response';
 import { NotFoundError } from '../../shared/utils/errors';
 import { addEmailJob, addNotificationJob } from '../../shared/services/queue.service';
-
+import { Prisma } from '@prisma/client';
 export class NotificationService {
   // ── Create & Send ─────────────────────────────────
   async create(params: {
@@ -18,15 +18,15 @@ export class NotificationService {
     emailHtml?: string;
   }) {
     const notification = await prisma.notification.create({
-      data: {
-        employeeId: params.employeeId,
-        type: params.type,
-        channel: params.channel ?? 'IN_APP',
-        title: params.title,
-        body: params.body,
-        data: params.data ?? {},
-      },
-    });
+  data: {
+    employeeId: params.employeeId,
+    type: params.type,
+    channel: params.channel ?? 'IN_APP',
+    title: params.title,
+    body: params.body,
+    data: (params.data ?? {}) as Prisma.InputJsonValue,
+  },
+});
 
     // Queue background notification delivery
     await addNotificationJob({

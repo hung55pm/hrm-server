@@ -35,7 +35,7 @@ cp .env.example .env
 ### 3. Start infrastructure (Docker)
 
 ```bash
-docker-compose up -d
+docker compose up -d
 ```
 
 ### 4. Database setup
@@ -53,6 +53,9 @@ npm run dev
 ```
 
 Server starts at: `http://localhost:3000`
+
+📖 **Swagger UI:** `http://localhost:3000/docs`
+📄 **OpenAPI JSON:** `http://localhost:3000/docs/json`
 
 ---
 

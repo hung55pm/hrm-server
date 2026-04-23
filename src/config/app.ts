@@ -18,6 +18,7 @@ import { attendanceRouter } from '../modules/attendance/attendance.routes';
 import { leaveRouter } from '../modules/leave/leave.routes';
 import { payrollRouter } from '../modules/payroll/payroll.routes';
 import { notificationRouter } from '../modules/notification/notification.routes';
+import { departmentRouter, positionRouter } from '../modules/organization/organization.routes';
 
 export function createApp() {
   const app = express();
@@ -74,6 +75,8 @@ export function createApp() {
   api.use('/leave', leaveRouter);
   api.use('/payroll', payrollRouter);
   api.use('/notifications', notificationRouter);
+  api.use('/departments', departmentRouter);
+  api.use('/positions', positionRouter);
 
   app.use(env.API_PREFIX, api);
 

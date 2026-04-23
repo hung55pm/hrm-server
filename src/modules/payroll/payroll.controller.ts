@@ -18,7 +18,7 @@ export class PayrollController {
       const month = req.query.month ? Number(req.query.month) : undefined;
       const year = req.query.year ? Number(req.query.year) : undefined;
       const result = await payrollService.list(page, limit, month, year);
-      sendSuccess(res, result.items, 'Payrolls fetched', 200, result.meta);
+      sendSuccess(res, result, 'Payrolls fetched', 200, result.meta);
     } catch (err) { next(err); }
   }
 
@@ -34,7 +34,7 @@ export class PayrollController {
       const page = Number(req.query.page) || 1;
       const limit = Number(req.query.limit) || 12;
       const result = await payrollService.list(page, limit, undefined, undefined, req.user!.sub);
-      sendSuccess(res, result.items, 'My payslips', 200, result.meta);
+      sendSuccess(res, result, 'My payslips', 200, result.meta);
     } catch (err) { next(err); }
   }
 

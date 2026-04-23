@@ -1,5 +1,5 @@
 import bcrypt from 'bcryptjs';
-import jwt from 'jsonwebtoken';
+import jwt, { SignOptions } from 'jsonwebtoken';
 import { prisma } from '../../shared/prisma/client';
 import { env } from '../../config/env';
 import { UnauthorizedError } from '../../shared/utils/errors';
@@ -92,16 +92,25 @@ export class AuthService {
   }
 
   // ── Helpers ───────────────────────────────────────
-  private generateTokens(sub: string, email: string, role: string) {
-    const accessToken = jwt.sign({ sub, email, role }, env.JWT_ACCESS_SECRET, {
-      expiresIn: env.JWT_ACCESS_EXPIRES_IN,
-    });
-    const refreshToken = jwt.sign({ sub, email, role }, env.JWT_REFRESH_SECRET, {
-      expiresIn: env.JWT_REFRESH_EXPIRES_IN,
-    });
-    return { accessToken, refreshToken };
-  }
+ private generateTokens(sub: string, email: string, role: string) {
+  const accessToken = jwt.sign(
+    { sub, email, role },
+    env.JWT_ACCESS_SECRET,
+    {
+      expiresIn: env.JWT_ACCESS_EXPIRES_IN as SignOptions['expiresIn'],
+    }
+  );
 
+  const refreshToken = jwt.sign(
+    { sub, email, role },
+    env.JWT_REFRESH_SECRET,
+    {
+      expiresIn: env.JWT_REFRESH_EXPIRES_IN as SignOptions['expiresIn'],
+    }
+  );
+
+  return { accessToken, refreshToken };
+}
   static hashPassword(plain: string) {
     return bcrypt.hash(plain, 12);
   }
